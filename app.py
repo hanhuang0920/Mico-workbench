@@ -354,7 +354,9 @@ def process_order(path):
 
         # ★ 规则2：库里已有询盘记录 → 待采集配对（SPU 可能为空，靠人工/相似款补齐）
         prev = pairs_map.get(hit["inq"]) or pairs_map.get(k) or {}
-        merged_names = hit["names"] + [n for n in p["names"] if n not in hit["names"]]
+        # 订单标题优先（卡片的显示名取 names[0]）；库里的标题附在后面做补充
+        merged_names = [n for n in p["names"] if n] + \
+            [n for n in hit["names"] if n and n not in p["names"]]
         iq = hit["inq"] or ""
         spu_key = (hit.get("spu") or "").strip()
         # 同一产品只留一条：优先按 SPU，其次按询盘号，最后按规范化链接
@@ -375,8 +377,8 @@ def process_order(path):
                     exist["names"].append(n)
             if not exist.get("url") and p["url"]:
                 exist["url"] = p["url"]
-            if not exist.get("img") and (hit["img"] or p["img"]):
-                exist["img"] = hit["img"] or p["img"]
+            if not exist.get("img") and (p["img"] or hit["img"]):
+                exist["img"] = p["img"] or hit["img"]
             alt = exist.setdefault("alt_urls", [])
             if p["url"] and p["url"] != exist.get("url") and p["url"] not in alt:
                 alt.append(p["url"])
@@ -398,7 +400,9 @@ def process_order(path):
             "inq": iq, "spu": spu_key or prev.get("spu") or "",
             "inqs": [iq] if iq else [],
             "u1688": hit["u1688"] or prev.get("u1688") or [],
-            "img": hit["img"] or p["img"] or prev.get("img") or "",
+            # 图片优先用订单里的原图：库里的图是另一条产品的，
+            # 匹配错了会把图串过来（曾导致不同产品被误判成同款）
+            "img": p["img"] or hit["img"] or prev.get("img") or "",
             "filled_spu": prev.get("filled_spu", "") or "",
             "mark": prev.get("mark"), "note": prev.get("note") or "",
         })
