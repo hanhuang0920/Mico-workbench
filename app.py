@@ -172,6 +172,9 @@ def sync_from_excel():
     d = load_data()
     d["products"] = products
     save_data(d)
+    # 必须刷新缓存：紧接着的 quote_followup 要靠刚同步进来的产品做匹配，
+    # 不刷新会读到旧缓存 → 新品被删但配对没建，产品就丢了
+    invalidate_cache()
     return {"ok": True, "count": len(products)}
 
 
@@ -607,6 +610,20 @@ def quote_followup(quotes):
         d["pairs_date"] = datetime.date.today().isoformat()
 
     q_urls = {norm(q["url"]) for q in quotes if q["url"]}
+    # 只有「已确定去处」的新品才能删：
+    #   - 进了待采集配对，或
+    #   - 产品库里已有 SPU（无需采集）
+    # 否则删了就等于把产品弄丢（曾发生：同步后缓存未刷新 → 匹配不到 → 删了却没进配对）
+    in_pair = have_url | {norm(p.get("url")) for p in added_pairs}
+    in_pair_inq = have_inq | {p.get("inq") for p in added_pairs}
+    keepable = set()
+    for q in quotes:
+        pr = by_inq.get(q["inq"]) or by_url.get(norm(q["url"]))
+        if pr and (pr.get("spu") or "").strip():
+            keepable.add(norm(q["url"]))          # 库里已有 SPU
+        elif (norm(q["url"]) in in_pair) or (q["inq"] in in_pair_inq):
+            keepable.add(norm(q["url"]))          # 已进配对
+    q_urls = q_urls & keepable
     news = d.get("news", [])
     keep = [n for n in news if norm(n.get("url")) not in q_urls]
     removed_news = len(news) - len(keep)
