@@ -557,7 +557,10 @@ def nsim(a, b):
 # 顺序 = 优先级：具体品类在前，宽泛品类在后；cn_of() 取第一个命中。
 CATEGORY_WORDS = {
     # ---- 看图核对新增（2026-11-21）----
-    "坐垫": ["sitzkissen", "seat cushion", "坐垫", "办公椅垫"],
+    "坐垫": ["sitzkissen", "seat cushion", "poduszka na siedzisko",
+             "podkładka na siedzisko", "poduszka siedziskowa",
+             "poduszka do siedzenia", "poduszka na fotel",
+             "坐垫", "办公椅垫", "汽车坐垫"],
     "桌垫": ["podkładka na biurko", "desk mat", "桌垫", "书桌垫"],
     "老花镜": ["okulary do czytania", "reading glasses", "老花镜"],
     "户外淋浴袋": ["torba prysznicowa", "camping shower", "淋浴袋"],
