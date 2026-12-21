@@ -267,6 +267,26 @@ def clear_all_news():
 def save_pairs(date_str, items):
     """保存配对。items 可能来自多个日期（页面上不再按日期过滤），
     所以每条优先用自己的 date 字段，避免把旧记录都改成今天。"""
+    # 写入前去重兜底：同 URL / 同询盘号 / 同 SPU 只留一条。
+    # 曾出现 35 条里 17 组是成对重复（同一秒写入），说明调用方可能带进来重复项。
+    kept, seen = [], set()
+    for p in items:
+        keys = []
+        u = norm_url(p.get("url"))
+        if u:
+            keys.append(("U", u))
+        iq = (p.get("inq") or "").strip()
+        if iq:
+            keys.append(("I", iq))
+        sp = (p.get("spu") or "").strip() or (p.get("filled_spu") or "").strip()
+        if sp:
+            keys.append(("S", sp))
+        if keys and any(k in seen for k in keys):
+            continue
+        for k in keys:
+            seen.add(k)
+        kept.append(p)
+    items = kept
     # 只清理本次涉及的日期
     dates = {date_str}
     for p in items:
