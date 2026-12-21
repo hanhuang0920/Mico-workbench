@@ -1148,6 +1148,10 @@ def find_similar(target_names, target_img_url, pool, topn=3, min_score=0.50,
             level = "possible"                      # 同品名 + 多个实词重合（不同语言/摆拍图也能捞回）
         elif has_img and xcn and tcn and xcn == tcn and hc >= 0.78 and df <= 1050:
             level = "possible"                      # 同品名 + 主色一致（摆拍 vs 实拍图的兜底）
+        elif has_img and xcn and tcn and xcn == tcn and shared_kw >= 1 and d <= 400:
+            level = "possible"                      # 同品名 + 至少一个实词(如360) + 16x16 较近
+        elif has_img and xcn and tcn and xcn == tcn and dp <= 400:
+            level = "possible"                      # 同品名 + 形状轮廓接近（摆拍图兜底）
         elif ns >= 0.78:                            # 标题几乎相同
             level = "likely"
         elif ns >= 0.65 and ov:
@@ -1165,8 +1169,9 @@ def find_similar(target_names, target_img_url, pool, topn=3, min_score=0.50,
             score = ns * 0.75 + (0.25 if ov else 0.0)
 
         # 同中文品名的候选放宽门槛：属于同一类目、图和标题都还沾边，值得人工看一眼
+        # 跨语种同款标题几乎不重合（波兰语 vs 德语 ns 仅 0.20），只能靠品类兜底
         same_cn = bool(tcn and xcn and tcn == xcn)
-        eff_min = min_score if not same_cn else min(min_score, 0.42)
+        eff_min = min_score if not same_cn else min(min_score, 0.35)
         if score < eff_min and level not in ("same", "likely"):
             continue
         if level == "possible" and score < eff_min:
@@ -1192,6 +1197,10 @@ def find_similar(target_names, target_img_url, pool, topn=3, min_score=0.50,
             "level": level,
         })
     scored.sort(key=lambda z: -z["score"])
+    # 同中文品名的候选优先排前：跨语种同款标题重合少、分数低，容易被
+    # 其它品类的"高分但不同款"挤掉（曾出现 坐垫 被 肩垫/裤子 顶掉）
+    if tcn:
+        scored.sort(key=lambda z: (0 if z.get("cn") == tcn else 1, -z["score"]))
     _save_sigs()
     return scored[:topn]
 
