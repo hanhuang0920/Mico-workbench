@@ -316,7 +316,18 @@ def process_order(path):
                 except Exception:
                     hit, dist = None, None
                 if hit is not None:
-                    how = "image"
+                    # 图片相似不等于同款：白底图很容易撞（灰色壁灯 vs 发光蜡烛
+                    # 被判 fine=290/hue=0.99）。必须中文品名一致才采用图片判定。
+                    try:
+                        _tcn = similar.cn_for({"names": p.get("names") or []})
+                        _xcn = similar.cn_for(hit)
+                        if _tcn and _xcn and _tcn != _xcn:
+                            hit, dist = None, None
+                            how = ""
+                        else:
+                            how = "image"
+                    except Exception:
+                        how = "image"
             if not hit:
                 try:
                     hit2, info2 = similar.find_same_by_title_spec(
@@ -382,6 +393,8 @@ def process_order(path):
                 exist["url"] = p["url"]
             if not exist.get("img") and (p["img"] or hit["img"]):
                 exist["img"] = p["img"] or hit["img"]
+            if not exist.get("u1688") and hit.get("u1688"):
+                exist["u1688"] = hit["u1688"]
             alt = exist.setdefault("alt_urls", [])
             if p["url"] and p["url"] != exist.get("url") and p["url"] not in alt:
                 alt.append(p["url"])
@@ -402,7 +415,9 @@ def process_order(path):
             "names": merged_names,
             "inq": iq, "spu": spu_key or prev.get("spu") or "",
             "inqs": [iq] if iq else [],
-            "u1688": hit["u1688"] or prev.get("u1688") or [],
+            # 1688 链接只能来自库内（订单文件不带这列）。用 prev（本次订单里
+            # 已有记录）的优先，其次才用 hit 的——hit 是匹配对象，可能匹配错
+            "u1688": prev.get("u1688") or hit["u1688"] or [],
             # 图片优先用订单里的原图：库里的图是另一条产品的，
             # 匹配错了会把图串过来（曾导致不同产品被误判成同款）
             "img": p["img"] or hit["img"] or prev.get("img") or "",
