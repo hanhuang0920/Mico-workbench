@@ -1953,16 +1953,31 @@ function saveNewsSpu(idx){
   var v=el.value.trim();
   if(!v){toast('这条还没填 SPU');return}
   var items=groupIdxs(el,idx).map(function(k){return {idx:k,spu:v}});
+  postNewsSpu(items,el,false);
+}
+function postNewsSpu(items,el,force){
   fetch('/api/save-news-spu',{method:'POST',headers:{'Content-Type':'application/json'},
-    body:JSON.stringify({items:items})}).then(function(r){
+    body:JSON.stringify({items:items,force:!!force})}).then(function(r){
       if(!r.ok)throw Error('HTTP '+r.status);
       return r.json()})
   .then(function(d){
+    // SPU 已被别的产品占用 → 让用户确认，避免两条不同产品被并成一条
+    if(d.conflicts && d.conflicts.length && !force){
+      var c=d.conflicts[0];
+      if(confirm('⚠️ 该 SPU「'+c.spu+'」已分配给另一个产品：\n\n'+c.used_by+
+                 '\n\n当前产品：\n'+c.this+
+                 '\n\n确定要用同一个货号吗？')){
+        postNewsSpu(items,el,true);
+      }else{
+        toast('已取消，未保存');
+      }
+      return;
+    }
     if(!d.ok){toast('写入失败：'+(d.errors&&d.errors[0]||'未知错误'));return}
     el.classList.add('filled');
     if(d.moved){
       toast('SPU 已保存，'+d.moved+' 款已移入待采集配对');
-      setTimeout(function(){location.reload()},1000);
+      refreshLists();
     }else{
       toast('SPU 已保存到云端');
     }
@@ -2658,18 +2673,38 @@ class Handler(BaseHTTPRequestHandler):
             if self.path == "/api/save-news-spu":
                 payload = json.loads(raw.decode("utf-8"))
                 arr = payload.get("items", [])
+                force = bool(payload.get("force"))     # 确认过「仍然使用」才跳过校验
                 d = load_data()
                 news = d.get("news", [])
                 pairs = d.get("pairs", [])
                 ok_n = 0
                 errs = []
                 moved_ids = []
+                conflicts = []
                 for x in arr:
                     i2 = x.get("idx")
                     spu = (x.get("spu") or "").strip()
                     if not isinstance(i2, int) or not (0 <= i2 < len(news)):
                         continue
                     item = news[i2]
+                    # 填 SPU 前检查：这个货号是不是已经被别的产品用了？
+                    # 已发生过多起「闹钟填成指尖陀螺的 GA000610」→ 两条不同产品被并成一条
+                    if spu and not force:
+                        owner = None
+                        for pr in d.get("products", []):
+                            if (pr.get("spu") or "").strip() == spu:
+                                owner = pr
+                                break
+                        if owner:
+                            onm = (owner.get("names") or [""])[0]
+                            if onm and onm != (item.get("names") or [""])[0]:
+                                conflicts.append({
+                                    "spu": spu,
+                                    "used_by": onm[:80],
+                                    "this": (item.get("names") or [""])[0][:80],
+                                    "idx": i2,
+                                })
+                                continue
                     item["filled_spu"] = spu
                     item["by"] = user
                     ok_n += 1
@@ -2748,8 +2783,9 @@ class Handler(BaseHTTPRequestHandler):
                         errs.append("配对写入失败:%s" % str(e)[:90])
                 invalidate_cache()
                 self._send(200, json.dumps(
-                    {"ok": not errs, "saved": ok_n, "moved": len(moved_ids),
-                     "errors": errs[:2]},
+                    {"ok": not errs and not conflicts, "saved": ok_n,
+                     "moved": len(moved_ids), "errors": errs[:2],
+                     "conflicts": conflicts[:5]},
                     ensure_ascii=False))
                 return
 
