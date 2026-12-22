@@ -439,9 +439,10 @@ def process_order(path):
             sb.save_pairs(today, pairs)
             sb.clear_all_news()
             sb.save_news(today, news)
-            invalidate_cache()
         except Exception as e:
             print("[Supabase 写入失败] %s" % e)
+    # 无论云端成败都要清缓存，否则紧接着的 /api/lists 读到旧数据（页面"导入后不更新"）
+    invalidate_cache()
     save_data(d)
     return {"ok": True, "total": len(prods), "inq": len(prods) - not_inq,
             "with_sku": with_sku, "pairs": len(pairs), "not_inq": not_inq,
@@ -1766,7 +1767,7 @@ function up(file){
 }
 function refreshLists(){
   fetch('/api/lists?only=pairs,news').then(function(r){return r.json()}).then(function(d){
-    if(!d.ok)return;
+    if(!d.ok){toast('列表刷新失败');return;}
     if(d.html_pairs!==undefined){
       var g1=document.getElementById('g1');
       if(g1)g1.innerHTML=d.html_pairs;
@@ -1781,7 +1782,8 @@ function refreshLists(){
         if(el)el.textContent=d.counts[k];
       }
     }
-  }).catch(function(){});
+    if(window.SIMCACHE){SIMCACHE={};}
+  }).catch(function(e){toast('列表刷新出错：'+e)});
 }
 document.addEventListener('input',function(e){
   if(e.target.classList&&e.target.classList.contains('spin')){
