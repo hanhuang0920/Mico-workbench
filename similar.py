@@ -747,7 +747,10 @@ CATEGORY_WORDS = {
     "计算器": ["kalkulator", "calculator", "计算"],
     "激光笔": ["wskaznik laserowy", "laser pointer", "激光笔"],
     "放大镜": ["lupa", "lupę", "szkło powiększające", "magnifying", "vergrößer", "放大镜"],
-    "望远镜": ["lornetka", "binoculars", "monokular", "monocular", "fernglas", "teleskop", "望远镜"],
+    # 注意：teleskop 在波兰语也指"伸缩的"（teleskopowa laska = 登山杖），
+    # 裸词会把登山杖误判成望远镜 → 只保留明确的望远镜说法
+    "望远镜": ["lornetka", "binoculars", "monokular", "monocular", "fernglas",
+              "teleskop astronomiczny", "望远镜"],
     "指南针": ["kompass", "compass", "指北", "指南针"],
     "闹钟": ["budzik", "alarm clock", "闹钟"],
     "验钞": ["banknot", "money detector", "验钞"],
@@ -837,7 +840,10 @@ CATEGORY_WORDS = {
     "吊床": ["hammock", "吊床"],
     "帐篷": ["zelt", "namiot", "tent", "帐篷"],
     "睡袋": ["sleeping bag", "śpiwór", "睡袋"],
-    "登山杖": ["hiking poles", "trekking", "krkije", "登山杖"],
+    "登山杖": ["hiking poles", "trekking", "krkije",
+               "laska teleskopowa", "kij trekkingowy", "kije trekkingowe",
+               "laska turystyczna", "kij do chodzenia",
+               "登山杖"],
     "野餐": ["picnic", "plażowa", "matę", "沙滩垫"],
     "水管": ["garden hose", "wąż", "水管", " ogrod"],
     "洒水器": ["sprinkler", "raszcz", "洒水"],
