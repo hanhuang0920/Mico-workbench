@@ -697,6 +697,9 @@ CATEGORY_WORDS = {
     "围裙": ["schürze", "apron", "围裙"],
     "手套 oven": ["rękawice kuchenne"],
     # ---- 清洁 ----
+    "洗手液机": ["dozownik do płynu", "dozownik mydła", "dozownik mydla",
+                "soap dispenser", "seifenspender", "bezdotykowy dozownik",
+                "automatyczny dozownik", "洗手液", "皂液器", "感应出液"],
     "吸尘器": ["staubsauger", "vacuum", "odkurzacz", "吸尘"],
     "拖把扫把": ["mop", "szczotka", "broom", "拖把", "扫把"],
     "洗衣": ["pralka", "laundry", "洗衣"],
